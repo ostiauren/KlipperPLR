@@ -26,7 +26,15 @@ if ! grep -q " Z${1}[^0-9]*$" {USER_HOME}/plrtmpA.$$; then
  rm -f ${PLR_PATH}/"${plr}" {USER_HOME}/plrtmpA.$$
  exit 1
 fi
-cat {USER_HOME}/plrtmpA.$$ | sed -e '1,/Z'${1}'/ d' | sed -ne '/ Z/,$ p' | grep -m 1 ' Z' | sed -ne 's/.* Z\([^ ]*\).*/SET_KINEMATIC_POSITION Z=\1/p' > ${PLR_PATH}/"${plr}"
+# Nozzle height = height of the interrupted layer, from the slicer's ";Z:" comment after the last match.
+# The first " Z" move can be part of a z-hop (spiral lift), which gave a wrong height (2026-12-21).
+KZ=$(tac {USER_HOME}/plrtmpA.$$ | sed -e '/ Z'${1}'[^0-9]*$/q' | tac | sed -n 's/^;Z:\([0-9.][0-9.]*\).*/\1/p' | head -1)
+if [ -z "${KZ}" ]; then
+ echo "plr: no ;Z: layer comment after Z${ZREQ}, nothing to resume"
+ rm -f ${PLR_PATH}/"${plr}" {USER_HOME}/plrtmpA.$$
+ exit 1
+fi
+echo "SET_KINEMATIC_POSITION Z=${KZ}" > ${PLR_PATH}/"${plr}"
 #echo 'START_TEMPS' >> ${SD_PATH}/plr.gcode
 echo 'M118 START_TEMPS...' >> ${PLR_PATH}/"${plr}"
 cat {USER_HOME}/plrtmpA.$$ | sed '/ Z'${1}'/q' | sed -ne '/\(M104\|M140\|M109\|M190\|M106\)/p' >> ${PLR_PATH}/"${plr}"

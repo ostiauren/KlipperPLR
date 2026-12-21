@@ -43,6 +43,10 @@ Forked from [bigtreetech/KlipperPLR](https://github.com/bigtreetech/KlipperPLR) 
   contained the entire print.
 * **Refuses instead of restarting the print.** If the saved Z is not found in the gcode, `plr.sh` deletes the resume file and
   exits with an error, so `SDCARD_PRINT_FILE` fails instead of printing the whole file again.
+* **Resume height comes from the `;Z:` layer comment** (OrcaSlicer, PrusaSlicer). Before, it came from the next Z move, which can be
+  part of a z-hop and gave a height that was too low. A file without `;Z:` comments is refused.
+* **Loads the skew profile `Califlower` before resuming**, because the resumed file skips `PRINT_START`. This name is specific to my
+  printer: change or remove the line in `plr.cfg` if yours has no such profile.
 * **Scripts install to `~/printer_data/config/plr`** instead of `~/printer_data/plr`, so config backups (for example Klipper-Backup) include them.
 * **Does not overwrite `gcode_shell_command.py`** when Klipper already has one (Kalico ships its own).
 * **Moonraker update entry** follows this fork's `custom` branch.
